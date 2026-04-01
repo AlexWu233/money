@@ -1,0 +1,107 @@
+-- H2数据库假数据
+
+-- 用户数据
+INSERT INTO sys_user (username, password, real_name, email, phone, status) VALUES
+('admin', 'admin123', '系统管理员', 'admin@example.com', '13800138000', 1),
+('testuser', 'test123', '测试用户', 'test@example.com', '13800138001', 1),
+('zhangsan', 'zs123456', '张三', 'zhangsan@example.com', '13800138002', 1),
+('lisi', 'ls123456', '李四', 'lisi@example.com', '13800138003', 1);
+
+-- 审批分组数据
+INSERT INTO approval_group (group_code, group_name, data_count, status) VALUES
+('GROUP1', '债券交易组', 10, 'ACTIVE'),
+('GROUP2', '股票交易组', 10, 'ACTIVE'),
+('GROUP3', '基金交易组', 10, 'ACTIVE'),
+('GROUP4', '衍生品交易组', 10, 'ACTIVE'),
+('GROUP5', '外汇交易组', 10, 'ACTIVE');
+
+-- 限额检查数据
+INSERT INTO limit_check (limit_type, limit_code, limit_amount, used_amount, available_amount, status) VALUES
+('DAILY', 'DAILY_TRADE', 10000000.00, 3000000.00, 7000000.00, 'ACTIVE'),
+('SINGLE', 'SINGLE_TRADE', 5000000.00, 1000000.00, 4000000.00, 'ACTIVE'),
+('MONTHLY', 'MONTHLY_TRADE', 500000000.00, 150000000.00, 350000000.00, 'ACTIVE'),
+('DAILY', 'DAILY_BOND', 5000000.00, 2000000.00, 3000000.00, 'ACTIVE'),
+('SINGLE', 'SINGLE_STOCK', 3000000.00, 500000.00, 2500000.00, 'ACTIVE');
+
+-- 审批数据（50条）
+INSERT INTO approval_data (nid, trade_id, ty, or_date, cash_direction, counterparty, internal_code, market, bond, amount, status, group_code) VALUES
+(100, 'TRADE000001', 'SELL', DATEADD('DAY', -1, CURRENT_DATE), 'OUT', '中信证券', 'INT0001', 'SH', '国债2101', 1010000.00, 'PENDING', 'GROUP1'),
+(200, 'TRADE000002', 'BUY', DATEADD('DAY', -2, CURRENT_DATE), 'OUT', '华泰证券', 'INT0002', 'SZ', '国债2102', 1020000.00, 'PENDING', 'GROUP2'),
+(300, 'TRADE000003', 'SELL', DATEADD('DAY', -3, CURRENT_DATE), 'IN', '国泰君安', 'INT0003', 'SH', '国债2103', 1030000.00, 'APPROVED', 'GROUP3'),
+(400, 'TRADE000004', 'BUY', DATEADD('DAY', -4, CURRENT_DATE), 'OUT', '招商证券', 'INT0004', 'SZ', '国债2104', 1040000.00, 'PENDING', 'GROUP4'),
+(500, 'TRADE000005', 'SELL', DATEADD('DAY', -5, CURRENT_DATE), 'IN', '海通证券', 'INT0005', 'SH', '国债2105', 1050000.00, 'APPROVED', 'GROUP5'),
+(600, 'TRADE000006', 'BUY', DATEADD('DAY', -6, CURRENT_DATE), 'OUT', '中信建投', 'INT0006', 'SZ', '国债2106', 1060000.00, 'PENDING', 'GROUP1'),
+(700, 'TRADE000007', 'SELL', DATEADD('DAY', -7, CURRENT_DATE), 'OUT', '广发证券', 'INT0007', 'SH', '国债2107', 1070000.00, 'PENDING', 'GROUP2'),
+(800, 'TRADE000008', 'BUY', DATEADD('DAY', -8, CURRENT_DATE), 'IN', '申万宏源', 'INT0008', 'SZ', '国债2108', 1080000.00, 'APPROVED', 'GROUP3'),
+(900, 'TRADE000009', 'SELL', DATEADD('DAY', -9, CURRENT_DATE), 'OUT', '银河证券', 'INT0009', 'SH', '国债2109', 1090000.00, 'PENDING', 'GROUP4'),
+(1000, 'TRADE000010', 'BUY', DATEADD('DAY', -10, CURRENT_DATE), 'OUT', '中金公司', 'INT0010', 'SZ', '国债2110', 1100000.00, 'APPROVED', 'GROUP5'),
+(1100, 'TRADE000011', 'SELL', DATEADD('DAY', -11, CURRENT_DATE), 'IN', '东方证券', 'INT0011', 'SH', '企业债011', 1110000.00, 'PENDING', 'GROUP1'),
+(1200, 'TRADE000012', 'BUY', DATEADD('DAY', -12, CURRENT_DATE), 'OUT', '光大证券', 'INT0012', 'SZ', '企业债012', 1120000.00, 'PENDING', 'GROUP2'),
+(1300, 'TRADE000013', 'SELL', DATEADD('DAY', -13, CURRENT_DATE), 'OUT', '平安证券', 'INT0013', 'SH', '企业债013', 1130000.00, 'APPROVED', 'GROUP3'),
+(1400, 'TRADE000014', 'BUY', DATEADD('DAY', -14, CURRENT_DATE), 'IN', '国信证券', 'INT0014', 'SZ', '企业债014', 1140000.00, 'PENDING', 'GROUP4'),
+(1500, 'TRADE000015', 'SELL', DATEADD('DAY', -15, CURRENT_DATE), 'OUT', '兴业证券', 'INT0015', 'SH', '企业债015', 1150000.00, 'APPROVED', 'GROUP5'),
+(1600, 'TRADE000016', 'BUY', DATEADD('DAY', -16, CURRENT_DATE), 'OUT', '安信证券', 'INT0016', 'SZ', '企业债016', 1160000.00, 'PENDING', 'GROUP1'),
+(1700, 'TRADE000017', 'SELL', DATEADD('DAY', -17, CURRENT_DATE), 'IN', '长江证券', 'INT0017', 'SH', '企业债017', 1170000.00, 'PENDING', 'GROUP2'),
+(1800, 'TRADE000018', 'BUY', DATEADD('DAY', -18, CURRENT_DATE), 'OUT', '方正证券', 'INT0018', 'SZ', '企业债018', 1180000.00, 'APPROVED', 'GROUP3'),
+(1900, 'TRADE000019', 'SELL', DATEADD('DAY', -19, CURRENT_DATE), 'OUT', '东兴证券', 'INT0019', 'SH', '企业债019', 1190000.00, 'PENDING', 'GROUP4'),
+(2000, 'TRADE000020', 'BUY', DATEADD('DAY', -20, CURRENT_DATE), 'IN', '国金证券', 'INT0020', 'SZ', '企业债020', 1200000.00, 'APPROVED', 'GROUP5'),
+(2100, 'TRADE000021', 'SELL', DATEADD('DAY', -21, CURRENT_DATE), 'OUT', '东吴证券', 'INT0021', 'SH', '金融债021', 1210000.00, 'PENDING', 'GROUP1'),
+(2200, 'TRADE000022', 'BUY', DATEADD('DAY', -22, CURRENT_DATE), 'OUT', '浙商证券', 'INT0022', 'SZ', '金融债022', 1220000.00, 'PENDING', 'GROUP2'),
+(2300, 'TRADE000023', 'SELL', DATEADD('DAY', -23, CURRENT_DATE), 'IN', '国元证券', 'INT0023', 'SH', '金融债023', 1230000.00, 'APPROVED', 'GROUP3'),
+(2400, 'TRADE000024', 'BUY', DATEADD('DAY', -24, CURRENT_DATE), 'OUT', '财通证券', 'INT0024', 'SZ', '金融债024', 1240000.00, 'PENDING', 'GROUP4'),
+(2500, 'TRADE000025', 'SELL', DATEADD('DAY', -25, CURRENT_DATE), 'OUT', '华西证券', 'INT0025', 'SH', '金融债025', 1250000.00, 'APPROVED', 'GROUP5'),
+(2600, 'TRADE000026', 'BUY', DATEADD('DAY', -26, CURRENT_DATE), 'IN', '东北证券', 'INT0026', 'SZ', '金融债026', 1260000.00, 'PENDING', 'GROUP1'),
+(2700, 'TRADE000027', 'SELL', DATEADD('DAY', -27, CURRENT_DATE), 'OUT', '西南证券', 'INT0027', 'SH', '金融债027', 1270000.00, 'PENDING', 'GROUP2'),
+(2800, 'TRADE000028', 'BUY', DATEADD('DAY', -28, CURRENT_DATE), 'OUT', '国海证券', 'INT0028', 'SZ', '金融债028', 1280000.00, 'APPROVED', 'GROUP3'),
+(2900, 'TRADE000029', 'SELL', DATEADD('DAY', -29, CURRENT_DATE), 'IN', '山西证券', 'INT0029', 'SH', '金融债029', 1290000.00, 'PENDING', 'GROUP4'),
+(3000, 'TRADE000030', 'BUY', DATEADD('DAY', -30, CURRENT_DATE), 'OUT', '西部证券', 'INT0030', 'SZ', '金融债030', 1300000.00, 'APPROVED', 'GROUP5'),
+(3100, 'TRADE000031', 'SELL', DATEADD('DAY', -31, CURRENT_DATE), 'OUT', '第一创业', 'INT0031', 'SH', '地方债031', 1310000.00, 'PENDING', 'GROUP1'),
+(3200, 'TRADE000032', 'BUY', DATEADD('DAY', -32, CURRENT_DATE), 'IN', '华安证券', 'INT0032', 'SZ', '地方债032', 1320000.00, 'PENDING', 'GROUP2'),
+(3300, 'TRADE000033', 'SELL', DATEADD('DAY', -33, CURRENT_DATE), 'OUT', '中原证券', 'INT0033', 'SH', '地方债033', 1330000.00, 'APPROVED', 'GROUP3'),
+(3400, 'TRADE000034', 'BUY', DATEADD('DAY', -34, CURRENT_DATE), 'IN', '南京证券', 'INT0034', 'SZ', '地方债034', 1340000.00, 'PENDING', 'GROUP4'),
+(3500, 'TRADE000035', 'SELL', DATEADD('DAY', -35, CURRENT_DATE), 'OUT', '华龙证券', 'INT0035', 'SH', '地方债035', 1350000.00, 'APPROVED', 'GROUP5'),
+(3600, 'TRADE000036', 'BUY', DATEADD('DAY', -36, CURRENT_DATE), 'OUT', '国都证券', 'INT0036', 'SZ', '地方债036', 1360000.00, 'PENDING', 'GROUP1'),
+(3700, 'TRADE000037', 'SELL', DATEADD('DAY', -37, CURRENT_DATE), 'IN', '民生证券', 'INT0037', 'SH', '地方债037', 1370000.00, 'PENDING', 'GROUP2'),
+(3800, 'TRADE000038', 'BUY', DATEADD('DAY', -38, CURRENT_DATE), 'IN', '信达证券', 'INT0038', 'SZ', '地方债038', 1380000.00, 'APPROVED', 'GROUP3'),
+(3900, 'TRADE000039', 'SELL', DATEADD('DAY', -39, CURRENT_DATE), 'OUT', '长城证券', 'INT0039', 'SH', '地方债039', 1390000.00, 'PENDING', 'GROUP4'),
+(4000, 'TRADE000040', 'BUY', DATEADD('DAY', -40, CURRENT_DATE), 'OUT', '渤海证券', 'INT0040', 'SZ', '地方债040', 1400000.00, 'APPROVED', 'GROUP5'),
+(4100, 'TRADE000041', 'SELL', DATEADD('DAY', -41, CURRENT_DATE), 'IN', '东莞证券', 'INT0041', 'SH', '公司债041', 1410000.00, 'PENDING', 'GROUP1'),
+(4200, 'TRADE000042', 'BUY', DATEADD('DAY', -42, CURRENT_DATE), 'OUT', '万联证券', 'INT0042', 'SZ', '公司债042', 1420000.00, 'PENDING', 'GROUP2'),
+(4300, 'TRADE000043', 'SELL', DATEADD('DAY', -43, CURRENT_DATE), 'OUT', '金元证券', 'INT0043', 'SH', '公司债043', 1430000.00, 'APPROVED', 'GROUP3'),
+(4400, 'TRADE000044', 'BUY', DATEADD('DAY', -44, CURRENT_DATE), 'IN', '国联证券', 'INT0044', 'SZ', '公司债044', 1440000.00, 'PENDING', 'GROUP4'),
+(4500, 'TRADE000045', 'SELL', DATEADD('DAY', -45, CURRENT_DATE), 'OUT', '东海证券', 'INT0045', 'SH', '公司债045', 1450000.00, 'APPROVED', 'GROUP5'),
+(4600, 'TRADE000046', 'BUY', DATEADD('DAY', -46, CURRENT_DATE), 'OUT', '恒泰证券', 'INT0046', 'SZ', '公司债046', 1460000.00, 'PENDING', 'GROUP1'),
+(4700, 'TRADE000047', 'SELL', DATEADD('DAY', -47, CURRENT_DATE), 'IN', '红塔证券', 'INT0047', 'SH', '公司债047', 1470000.00, 'PENDING', 'GROUP2'),
+(4800, 'TRADE000048', 'BUY', DATEADD('DAY', -48, CURRENT_DATE), 'OUT', '华林证券', 'INT0048', 'SZ', '公司债048', 1480000.00, 'APPROVED', 'GROUP3'),
+(4900, 'TRADE000049', 'SELL', DATEADD('DAY', -49, CURRENT_DATE), 'OUT', '五矿证券', 'INT0049', 'SH', '公司债049', 1490000.00, 'PENDING', 'GROUP4'),
+(5000, 'TRADE000050', 'BUY', DATEADD('DAY', -50, CURRENT_DATE), 'IN', '华鑫证券', 'INT0050', 'SZ', '公司债050', 1500000.00, 'APPROVED', 'GROUP5');
+
+-- 审批流程数据（为前3条审批数据创建流程）
+INSERT INTO approval_flow (tid, parent_id, node_name, node_code, level, status, operator, operation_time) VALUES
+-- tid=1的流程
+(1, 0, '提交申请', 'SUBMIT', 1, 'COMPLETED', 'user1', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(1, 1, '部门审批', 'DEPT_APPROVAL', 2, 'COMPLETED', 'dept_manager1', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(1, 2, '财务审核', 'FINANCE_AUDIT', 3, 'PENDING', 'finance1', NULL),
+(1, 2, '风控审核', 'RISK_AUDIT', 3, 'PENDING', 'risk1', NULL),
+-- tid=2的流程
+(2, 0, '提交申请', 'SUBMIT', 1, 'COMPLETED', 'user2', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(2, 5, '部门审批', 'DEPT_APPROVAL', 2, 'COMPLETED', 'dept_manager2', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(2, 6, '财务审核', 'FINANCE_AUDIT', 3, 'COMPLETED', 'finance2', DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
+(2, 6, '风控审核', 'RISK_AUDIT', 3, 'PENDING', 'risk2', NULL),
+-- tid=3的流程
+(3, 0, '提交申请', 'SUBMIT', 1, 'COMPLETED', 'user3', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(3, 9, '部门审批', 'DEPT_APPROVAL', 2, 'COMPLETED', 'dept_manager3', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(3, 10, '合规检查', 'COMPLIANCE_CHECK', 2, 'COMPLETED', 'compliance3', DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
+(3, 10, '最终审批', 'FINAL_APPROVAL', 3, 'COMPLETED', 'ceo3', DATEADD('DAY', -2, CURRENT_TIMESTAMP));
+
+-- 审批日志数据
+INSERT INTO approval_log (tid, operation, operator, remark, operation_time) VALUES
+(1, '提交申请', 'user1', '提交审批申请', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(1, '部门审批', 'dept_manager1', '部门审批通过', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(2, '提交申请', 'user2', '提交审批申请', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(2, '部门审批', 'dept_manager2', '部门审批通过', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(2, '财务审核', 'finance2', '财务审核通过', DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
+(3, '提交申请', 'user3', '提交审批申请', DATEADD('DAY', -5, CURRENT_TIMESTAMP)),
+(3, '部门审批', 'dept_manager3', '部门审批通过', DATEADD('DAY', -4, CURRENT_TIMESTAMP)),
+(3, '合规检查', 'compliance3', '合规检查通过', DATEADD('DAY', -3, CURRENT_TIMESTAMP)),
+(3, '最终审批', 'ceo3', '最终审批通过', DATEADD('DAY', -2, CURRENT_TIMESTAMP));

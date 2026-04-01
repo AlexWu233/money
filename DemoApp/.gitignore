@@ -1,0 +1,18 @@
+# Maven
+target/
+*.jar
+*.war
+*.ear
+
+# IDE
+.classpath
+.project
+.settings/
+
+# Logs
+*.log
+logs/
+
+# Local config
+application-local.yml
+application-dev.yml

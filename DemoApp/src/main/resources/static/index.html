@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trae审批管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.21.1/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.6/lib/index.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.6/lib/theme-chalk/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background: #f0f2f5; }
+        .login-container { height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .login-box { width: 400px; padding: 40px; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .login-title { text-align: center; font-size: 24px; color: #333; margin-bottom: 30px; }
+        .main-container { min-height: 100vh; }
+        .header { background: #fff; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .logo { font-size: 20px; font-weight: bold; color: #409EFF; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .sidebar { background: #304156; min-height: calc(100vh - 60px); }
+        .el-menu { border-right: none; }
+        .content { padding: 20px; }
+        .card { background: #fff; border-radius: 4px; padding: 20px; margin-bottom: 20px; }
+        .card-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #ebeef5; }
+        .search-form { margin-bottom: 20px; }
+        .pagination { margin-top: 20px; text-align: right; }
+        .flow-tree { margin: 20px 0; }
+        .custom-tree-node { flex: 1; display: flex; align-items: center; justify-content: space-between; font-size: 14px; padding-right: 8px; }
+        .status-tag { margin-left: 10px; }
+        .green-text { color: #67C23A; }
+        .red-text { color: #F56C6C; }
+        .black-text { color: #303133; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录页面 -->
+        <div v-if="!isLoggedIn" class="login-container">
+            <div class="login-box">
+                <h2 class="login-title">Trae审批管理系统</h2>
+                <el-form :model="loginForm" :rules="loginRules" ref="loginForm">
+                    <el-form-item prop="username">
+                        <el-input v-model="loginForm.username" prefix-icon="el-icon-user" placeholder="用户名"></el-input>
+                    </el-form-item>
+                    <el-form-item prop="password">
+                        <el-input v-model="loginForm.password" prefix-icon="el-icon-lock" type="password" placeholder="密码" @keyup.enter.native="handleLogin"></el-input>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" style="width: 100%" :loading="loginLoading" @click="handleLogin">登录</el-button>
+                    </el-form-item>
+                </el-form>
+            </div>
+        </div>
+
+        <!-- 主页面 -->
+        <div v-else class="main-container">
+            <el-container>
+                <!-- 头部 -->
+                <el-header class="header">
+                    <div class="logo">Trae审批管理系统</div>
+                    <div class="user-info">
+                        <span>欢迎，{{ userInfo.realName }}</span>
+                        <el-button size="small" @click="logout">退出</el-button>
+                    </div>
+                </el-header>
+
+                <el-container>
+                    <!-- 侧边栏 -->
+                    <el-aside width="200px" class="sidebar">
+                        <el-menu :default-active="activeMenu" background-color="#304156" text-color="#bfcbd9" active-text-color="#409EFF" @select="handleMenuSelect">
+                            <el-menu-item index="approval">
+                                <i class="el-icon-document"></i>
+                                <span slot="title">审批数据管理</span>
+                            </el-menu-item>
+                            <el-menu-item index="flow">
+                                <i class="el-icon-share"></i>
+                                <span slot="title">审批流程图</span>
+                            </el-menu-item>
+                            <el-menu-item index="limit">
+                                <i class="el-icon-money"></i>
+                                <span slot="title">限额检查</span>
+                            </el-menu-item>
+                            <el-menu-item index="log">
+                                <i class="el-icon-time"></i>
+                                <span slot="title">审批日志</span>
+                            </el-menu-item>
+                            <el-menu-item index="batch">
+                                <i class="el-icon-s-order"></i>
+                                <span slot="title">批量审批</span>
+                            </el-menu-item>
+                            <el-menu-item index="group">
+                                <i class="el-icon-s-grid"></i>
+                                <span slot="title">分组管理</span>
+                            </el-menu-item>
+                        </el-menu>
+                    </el-aside>
+
+                    <!-- 内容区 -->
+                    <el-main class="content">
+                        <!-- 审批数据管理 -->
+                        <div v-if="activeMenu === 'approval'">
+                            <div class="card">
+                                <div class="card-title">审批数据列表</div>
+                                <el-form :inline="true" :model="searchForm" class="search-form">
+                                    <el-form-item label="审批编号">
+                                        <el-input v-model="searchForm.tid" placeholder="审批编号" clearable></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="交易编号">
+                                        <el-input v-model="searchForm.id" placeholder="交易编号" clearable></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="资金流向">
+                                        <el-select v-model="searchForm.cashDirection" placeholder="全部" clearable>
+                                            <el-option label="流入" value="IN"></el-option>
+                                            <el-option label="流出" value="OUT"></el-option>
+                                        </el-select>
+                                    </el-form-item>
+                                    <el-form-item label="状态">
+                                        <el-select v-model="searchForm.status" placeholder="全部" clearable>
+                                            <el-option label="待审批" value="PENDING"></el-option>
+                                            <el-option label="已审批" value="APPROVED"></el-option>
+                                        </el-select>
+                                    </el-form-item>
+                                    <el-form-item>
+                                        <el-button type="primary" @click="searchApprovalData">查询</el-button>
+                                        <el-button @click="resetSearch">重置</el-button>
+                                    </el-form-item>
+                                </el-form>
+
+                                <el-table :data="approvalDataList" border v-loading="tableLoading">
+                                    <el-table-column prop="tid" label="审批编号" width="100"></el-table-column>
+                                    <el-table-column prop="nid" label="节点编号" width="100"></el-table-column>
+                                    <el-table-column prop="id" label="交易编号" width="120"></el-table-column>
+                                    <el-table-column prop="ty" label="交易方向" width="100">
+                                        <template slot-scope="scope">
+                                            <el-tag :type="scope.row.ty === 'BUY' ? 'success' : 'danger'" size="small">{{ scope.row.ty }}</el-tag>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="orDate" label="交易日期" width="120"></el-table-column>
+                                    <el-table-column prop="cashDirection" label="资金流向" width="100">
+                                        <template slot-scope="scope">
+                                            <span :class="getCashDirectionClass(scope.row.cashDirection)">
+                                                {{ scope.row.cashDirection === 'IN' ? '流入' : '流出' }}
+                                            </span>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="counterparty" label="交易对手" width="150"></el-table-column>
+                                    <el-table-column prop="market" label="市场" width="80"></el-table-column>
+                                    <el-table-column prop="bond" label="债券" width="120"></el-table-column>
+                                    <el-table-column prop="amount" label="金额" width="120">
+                                        <template slot-scope="scope">
+                                            {{ formatAmount(scope.row.amount) }}
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="status" label="状态" width="100">
+                                        <template slot-scope="scope">
+                                            <el-tag :type="scope.row.status === 'APPROVED' ? 'success' : 'warning'" size="small">
+                                                {{ scope.row.status === 'APPROVED' ? '已审批' : '待审批' }}
+                                            </el-tag>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="groupCode" label="分组" width="100"></el-table-column>
+                                    <el-table-column label="操作" width="150" fixed="right">
+                                        <template slot-scope="scope">
+                                            <el-button type="text" @click="viewFlow(scope.row.tid)">查看流程</el-button>
+                                            <el-button type="text" @click="viewLog(scope.row.tid)">查看日志</el-button>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+
+                                <el-pagination class="pagination" @size-change="handleSizeChange" @current-change="handleCurrentChange" 
+                                    :current-page="page.current" :page-sizes="[10, 20, 50]" :page-size="page.size" 
+                                    layout="total, sizes, prev, pager, next, jumper" :total="page.total"></el-pagination>
+                            </div>
+                        </div>
+
+                        <!-- 审批流程图 -->
+                        <div v-if="activeMenu === 'flow'">
+                            <div class="card">
+                                <div class="card-title">审批流程图查询</div>
+                                <el-form :inline="true">
+                                    <el-form-item label="审批编号">
+                                        <el-input v-model="flowQuery.tid" placeholder="请输入审批编号"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="最大层级">
+                                        <el-input-number v-model="flowQuery.maxLevel" :min="1" :max="10"></el-input-number>
+                                    </el-form-item>
+                                    <el-form-item>
+                                        <el-button type="primary" @click="queryFlow">查询</el-button>
+                                    </el-form-item>
+                                </el-form>
+
+                                <div v-if="flowData.length > 0" class="flow-tree">
+                                    <el-tree :data="flowData" :props="{ label: 'nodeName', children: 'children' }" default-expand-all>
+                                        <span class="custom-tree-node" slot-scope="{ node, data }">
+                                            <span>{{ data.nodeName }} ({{ data.nodeCode }})</span>
+                                            <span>
+                                                <el-tag :type="data.status === 'COMPLETED' ? 'success' : 'warning'" size="small" class="status-tag">
+                                                    {{ data.status === 'COMPLETED' ? '已完成' : '待处理' }}
+                                                </el-tag>
+                                                <span v-if="data.operator" style="margin-left: 10px; color: #909399;">{{ data.operator }}</span>
+                                            </span>
+                                        </span>
+                                    </el-tree>
+                                </div>
+                                <el-empty v-else description="暂无流程数据"></el-empty>
+                            </div>
+                        </div>
+
+                        <!-- 限额检查 -->
+                        <div v-if="activeMenu === 'limit'">
+                            <div class="card">
+                                <div class="card-title">限额检查</div>
+                                <el-form :model="limitForm" label-width="120px" style="max-width: 500px;">
+                                    <el-form-item label="限额类型">
+                                        <el-select v-model="limitForm.limitType" placeholder="请选择">
+                                            <el-option label="日限额" value="DAILY"></el-option>
+                                            <el-option label="单笔限额" value="SINGLE"></el-option>
+                                            <el-option label="月限额" value="MONTHLY"></el-option>
+                                        </el-select>
+                                    </el-form-item>
+                                    <el-form-item label="限额编码">
+                                        <el-select v-model="limitForm.limitCode" placeholder="请选择">
+                                            <el-option label="日交易限额" value="DAILY_TRADE"></el-option>
+                                            <el-option label="单笔交易限额" value="SINGLE_TRADE"></el-option>
+                                            <el-option label="月交易限额" value="MONTHLY_TRADE"></el-option>
+                                        </el-select>
+                                    </el-form-item>
+                                    <el-form-item label="交易金额">
+                                        <el-input-number v-model="limitForm.tradeAmount" :min="0" :precision="2" style="width: 100%;"></el-input-number>
+                                    </el-form-item>
+                                    <el-form-item>
+                                        <el-button type="primary" @click="checkLimit">检查限额</el-button>
+                                    </el-form-item>
+                                </el-form>
+
+                                <div v-if="limitResult" style="margin-top: 30px;">
+                                    <el-divider></el-divider>
+                                    <el-descriptions title="检查结果" :column="2" border>
+                                        <el-descriptions-item label="检查结果">
+                                            <el-tag :type="limitResult.pass ? 'success' : 'danger'" size="medium">
+                                                {{ limitResult.pass ? '通过' : '不通过' }}
+                                            </el-tag>
+                                        </el-descriptions-item>
+                                        <el-descriptions-item label="检查消息">{{ limitResult.message }}</el-descriptions-item>
+                                        <el-descriptions-item label="限额金额">{{ formatAmount(limitResult.limitAmount) }}</el-descriptions-item>
+                                        <el-descriptions-item label="已用金额">{{ formatAmount(limitResult.usedAmount) }}</el-descriptions-item>
+                                        <el-descriptions-item label="可用金额">{{ formatAmount(limitResult.availableAmount) }}</el-descriptions-item>
+                                        <el-descriptions-item label="交易金额">{{ formatAmount(limitResult.tradeAmount) }}</el-descriptions-item>
+                                    </el-descriptions>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 审批日志 -->
+                        <div v-if="activeMenu === 'log'">
+                            <div class="card">
+                                <div class="card-title">审批日志查询</div>
+                                <el-form :inline="true">
+                                    <el-form-item label="审批编号">
+                                        <el-input v-model="logQuery.tid" placeholder="请输入审批编号"></el-input>
+                                    </el-form-item>
+                                    <el-form-item>
+                                        <el-button type="primary" @click="queryLog">查询</el-button>
+                                    </el-form-item>
+                                </el-form>
+
+                                <el-timeline v-if="logData.length > 0">
+                                    <el-timeline-item v-for="(log, index) in logData" :key="log.id" 
+                                        :type="index === 0 ? 'primary' : ''" 
+                                        :timestamp="log.operationTime">
+                                        <h4>{{ log.operation }}</h4>
+                                        <p>操作人：{{ log.operator }}</p>
+                                        <p>备注：{{ log.remark }}</p>
+                                    </el-timeline-item>
+                                </el-timeline>
+                                <el-empty v-else description="暂无日志数据"></el-empty>
+                            </div>
+                        </div>
+
+                        <!-- 批量审批 -->
+                        <div v-if="activeMenu === 'batch'">
+                            <div class="card">
+                                <div class="card-title">批量审批</div>
+                                <el-form :model="batchForm" label-width="120px">
+                                    <el-form-item label="审批编号列表">
+                                        <el-select v-model="batchForm.tidList" multiple filterable placeholder="请选择要审批的记录" style="width: 100%;">
+                                            <el-option v-for="item in approvalDataOptions" :key="item.tid" :label="item.id + ' - ' + item.counterparty" :value="item.tid"></el-option>
+                                        </el-select>
+                                    </el-form-item>
+                                    <el-form-item label="操作类型">
+                                        <el-radio-group v-model="batchForm.operation">
+                                            <el-radio label="APPROVE">审批通过</el-radio>
+                                            <el-radio label="REJECT">审批拒绝</el-radio>
+                                        </el-radio-group>
+                                    </el-form-item>
+                                    <el-form-item label="备注">
+                                        <el-input v-model="batchForm.remark" type="textarea" rows="3"></el-input>
+                                    </el-form-item>
+                                    <el-form-item>
+                                        <el-button type="primary" @click="submitBatch">提交批量审批</el-button>
+                                    </el-form-item>
+                                </el-form>
+
+                                <div v-if="batchResult" style="margin-top: 30px;">
+                                    <el-divider></el-divider>
+                                    <el-descriptions title="批量审批结果" :column="3" border>
+                                        <el-descriptions-item label="总数">{{ batchResult.totalCount }}</el-descriptions-item>
+                                        <el-descriptions-item label="成功数">
+                                            <span style="color: #67C23A;">{{ batchResult.successCount }}</span>
+                                        </el-descriptions-item>
+                                        <el-descriptions-item label="失败数">
+                                            <span style="color: #F56C6C;">{{ batchResult.failCount }}</span>
+                                        </el-descriptions-item>
+                                    </el-descriptions>
+                                    <el-table :data="batchResult.results" border style="margin-top: 20px;">
+                                        <el-table-column prop="tid" label="审批编号"></el-table-column>
+                                        <el-table-column prop="success" label="状态">
+                                            <template slot-scope="scope">
+                                                <el-tag :type="scope.row.success ? 'success' : 'danger'" size="small">
+                                                    {{ scope.row.success ? '成功' : '失败' }}
+                                                </el-tag>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="message" label="消息"></el-table-column>
+                                    </el-table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分组管理 -->
+                        <div v-if="activeMenu === 'group'">
+                            <div class="card">
+                                <div class="card-title">分组列表</div>
+                                <el-row :gutter="20">
+                                    <el-col :span="6" v-for="group in groupList" :key="group.id">
+                                        <el-card :body-style="{ padding: '20px' }" style="margin-bottom: 20px; cursor: pointer;" @click.native="viewGroupDetail(group.groupCode)">
+                                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <div>
+                                                    <h3>{{ group.groupName }}</h3>
+                                                    <p style="color: #909399; margin-top: 10px;">编码：{{ group.groupCode }}</p>
+                                                    <p style="color: #409EFF; margin-top: 5px;">数据量：{{ group.dataCount }}条</p>
+                                                </div>
+                                                <i class="el-icon-arrow-right" style="color: #C0C4CC;"></i>
+                                            </div>
+                                        </el-card>
+                                    </el-col>
+                                </el-row>
+                            </div>
+
+                            <div v-if="groupDetail" class="card">
+                                <div class="card-title">{{ groupDetail.groupInfo.groupName }} - 明细数据</div>
+                                <el-table :data="groupDetail.approvalData" border>
+                                    <el-table-column prop="tid" label="审批编号" width="100"></el-table-column>
+                                    <el-table-column prop="id" label="交易编号" width="120"></el-table-column>
+                                    <el-table-column prop="ty" label="交易方向" width="100">
+                                        <template slot-scope="scope">
+                                            <el-tag :type="scope.row.ty === 'BUY' ? 'success' : 'danger'" size="small">{{ scope.row.ty }}</el-tag>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="cashDirection" label="资金流向" width="100">
+                                        <template slot-scope="scope">
+                                            <span :class="getCashDirectionClass(scope.row.cashDirection)">
+                                                {{ scope.row.cashDirection === 'IN' ? '流入' : '流出' }}
+                                            </span>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="counterparty" label="交易对手"></el-table-column>
+                                    <el-table-column prop="amount" label="金额" width="120">
+                                        <template slot-scope="scope">
+                                            {{ formatAmount(scope.row.amount) }}
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="status" label="状态" width="100">
+                                        <template slot-scope="scope">
+                                            <el-tag :type="scope.row.status === 'APPROVED' ? 'success' : 'warning'" size="small">
+                                                {{ scope.row.status === 'APPROVED' ? '已审批' : '待审批' }}
+                                            </el-tag>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+                            </div>
+                        </div>
+                    </el-main>
+                </el-container>
+            </el-container>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                isLoggedIn: false,
+                userInfo: {},
+                token: localStorage.getItem('token') || '',
+                loginLoading: false,
+                loginForm: {
+                    username: 'admin',
+                    password: 'admin123'
+                },
+                loginRules: {
+                    username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+                    password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+                },
+                activeMenu: 'approval',
+                tableLoading: false,
+                approvalDataList: [],
+                approvalDataOptions: [],
+                searchForm: {
+                    tid: '',
+                    id: '',
+                    cashDirection: '',
+                    status: ''
+                },
+                page: {
+                    current: 1,
+                    size: 10,
+                    total: 0
+                },
+                flowQuery: {
+                    tid: 1,
+                    maxLevel: 3
+                },
+                flowData: [],
+                limitForm: {
+                    limitType: 'SINGLE',
+                    limitCode: 'SINGLE_TRADE',
+                    tradeAmount: 100000
+                },
+                limitResult: null,
+                logQuery: {
+                    tid: 1
+                },
+                logData: [],
+                batchForm: {
+                    tidList: [],
+                    operation: 'APPROVE',
+                    remark: ''
+                },
+                batchResult: null,
+                groupList: [],
+                groupDetail: null
+            },
+            created() {
+                if (this.token) {
+                    this.isLoggedIn = true;
+                    this.userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+                    this.loadApprovalData();
+                    this.loadGroupList();
+                    this.loadApprovalOptions();
+                }
+            },
+            methods: {
+                handleLogin() {
+                    this.$refs.loginForm.validate(valid => {
+                        if (valid) {
+                            this.loginLoading = true;
+                            axios.post('/api/auth/login', this.loginForm)
+                                .then(res => {
+                                    if (res.data.code === 200) {
+                                        this.token = res.data.data.token;
+                                        this.userInfo = {
+                                            username: res.data.data.username,
+                                            realName: res.data.data.realName
+                                        };
+                                        localStorage.setItem('token', this.token);
+                                        localStorage.setItem('userInfo', JSON.stringify(this.userInfo));
+                                        axios.defaults.headers.common['Authorization'] = 'Bearer ' + this.token;
+                                        this.isLoggedIn = true;
+                                        this.loadApprovalData();
+                                        this.loadGroupList();
+                                        this.loadApprovalOptions();
+                                        this.$message.success('登录成功');
+                                    } else {
+                                        this.$message.error(res.data.message);
+                                    }
+                                })
+                                .catch(err => {
+                                    this.$message.error('登录失败：' + (err.response?.data?.message || err.message));
+                                })
+                                .finally(() => {
+                                    this.loginLoading = false;
+                                });
+                        }
+                    });
+                },
+                logout() {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('userInfo');
+                    this.isLoggedIn = false;
+                    this.token = '';
+                    delete axios.defaults.headers.common['Authorization'];
+                },
+                handleMenuSelect(index) {
+                    this.activeMenu = index;
+                    if (index === 'approval') {
+                        this.loadApprovalData();
+                    } else if (index === 'group') {
+                        this.loadGroupList();
+                    }
+                },
+                loadApprovalData() {
+                    this.tableLoading = true;
+                    const params = {
+                        current: this.page.current,
+                        size: this.page.size,
+                        ...this.searchForm
+                    };
+                    axios.get('/api/approval/list', { params })
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.approvalDataList = res.data.data.records;
+                                this.page.total = res.data.data.total;
+                            }
+                        })
+                        .finally(() => {
+                            this.tableLoading = false;
+                        });
+                },
+                loadApprovalOptions() {
+                    axios.get('/api/approval/list', { params: { current: 1, size: 100 } })
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.approvalDataOptions = res.data.data.records;
+                            }
+                        });
+                },
+                searchApprovalData() {
+                    this.page.current = 1;
+                    this.loadApprovalData();
+                },
+                resetSearch() {
+                    this.searchForm = { tid: '', id: '', cashDirection: '', status: '' };
+                    this.searchApprovalData();
+                },
+                handleSizeChange(val) {
+                    this.page.size = val;
+                    this.loadApprovalData();
+                },
+                handleCurrentChange(val) {
+                    this.page.current = val;
+                    this.loadApprovalData();
+                },
+                getCashDirectionClass(direction) {
+                    return direction === 'IN' ? 'green-text' : 'red-text';
+                },
+                formatAmount(amount) {
+                    if (!amount) return '-';
+                    return '¥' + parseFloat(amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+                },
+                viewFlow(tid) {
+                    this.flowQuery.tid = tid;
+                    this.activeMenu = 'flow';
+                    this.queryFlow();
+                },
+                viewLog(tid) {
+                    this.logQuery.tid = tid;
+                    this.activeMenu = 'log';
+                    this.queryLog();
+                },
+                queryFlow() {
+                    axios.get(`/api/flow/recursive/${this.flowQuery.tid}`, {
+                        params: { maxLevel: this.flowQuery.maxLevel }
+                    }).then(res => {
+                        if (res.data.code === 200) {
+                            this.flowData = res.data.data;
+                        }
+                    });
+                },
+                checkLimit() {
+                    axios.post('/api/limit/check', this.limitForm)
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.limitResult = res.data.data;
+                            }
+                        });
+                },
+                queryLog() {
+                    axios.get(`/api/log/${this.logQuery.tid}`)
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.logData = res.data.data;
+                            }
+                        });
+                },
+                submitBatch() {
+                    if (this.batchForm.tidList.length === 0) {
+                        this.$message.warning('请选择要审批的记录');
+                        return;
+                    }
+                    const data = {
+                        ...this.batchForm,
+                        operator: this.userInfo.username
+                    };
+                    axios.post('/api/batch/approve', data)
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.batchResult = res.data.data;
+                                this.$message.success('批量审批提交成功');
+                                this.loadApprovalData();
+                            }
+                        });
+                },
+                loadGroupList() {
+                    axios.get('/api/group/list')
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.groupList = res.data.data;
+                            }
+                        });
+                },
+                viewGroupDetail(groupCode) {
+                    axios.get(`/api/group/linkage/${groupCode}`)
+                        .then(res => {
+                            if (res.data.code === 200) {
+                                this.groupDetail = res.data.data;
+                            }
+                        });
+                }
+            }
+        });
+    </script>
+</body>
+</html>
